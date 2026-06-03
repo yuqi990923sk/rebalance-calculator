@@ -1,0 +1,1234 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="description" content="永久投资组合仓位平衡计算工具">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="平衡计算器">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <title>仓位平衡计算器</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js" defer></script>
+  <style>:root {
+  --bg: #080c17;
+  --glass-bg: rgba(255, 255, 255, 0.025);
+  --glass-border: rgba(255, 255, 255, 0.06);
+  --glass-highlight: rgba(255, 255, 255, 0.10);
+  --glass-glow-strong: rgba(255, 255, 255, 0.15);
+  --blur-sm: 12px;
+  --blur-md: 24px;
+  --blur-lg: 40px;
+  --text-primary: #f1f5f9;
+  --text-secondary: #c8cdd8;
+  --text-tertiary: #8892a4;
+  --teal: #14b8a6;
+  --blue: #3b82f6;
+  --purple: #8b5cf6;
+  --gold: #f0b90b;
+  --orange: #f97316;
+  --red: #ef4444;
+  --green: #10b981;
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 20px;
+  --radius-xl: 24px;
+  --font-mono: 'SF Mono', 'JetBrains Mono', 'Menlo', monospace;
+  --transition-fast: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-spring: 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+  --transition-smooth: 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  background: var(--bg);
+  color: var(--text-primary);
+  min-height: 100vh;
+  min-height: 100dvh;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  overflow-x: hidden;
+}
+
+.glass-card {
+  background: var(--glass-bg);
+  backdrop-filter: blur(var(--blur-md)) saturate(160%);
+  -webkit-backdrop-filter: blur(var(--blur-md)) saturate(160%);
+  border: 0.5px solid var(--glass-border);
+  border-radius: var(--radius-lg);
+  position: relative;
+  overflow: hidden;
+}
+
+.glass-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 12px; right: 12px;
+  height: 0.5px;
+  background: linear-gradient(90deg, transparent, var(--glass-highlight), transparent);
+  opacity: 0.6;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.glass-card .glow {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(60px);
+  opacity: 0.08;
+  pointer-events: none;
+}
+
+.glass-card .glow-tr {
+  top: -40px; right: -40px;
+  width: 120px; height: 120px;
+  background: radial-gradient(circle, var(--teal), transparent 70%);
+}
+
+.glass-card .glow-bl {
+  bottom: -30px; left: -30px;
+  width: 100px; height: 100px;
+  background: radial-gradient(circle, var(--gold), transparent 70%);
+}
+
+.glass-input {
+  background: rgba(255, 255, 255, 0.03);
+  border: 0.5px solid rgba(255, 255, 255, 0.08);
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  font-size: 1em;
+  font-weight: 600;
+  padding: 10px 12px;
+  width: 100%;
+  outline: none;
+  transition: all var(--transition-fast);
+  font-family: var(--font-mono);
+}
+
+.glass-input:focus {
+  border-color: rgba(20, 184, 166, 0.4);
+  box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.08), 0 0 20px rgba(20, 184, 166, 0.06);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.glass-input::placeholder {
+  color: rgba(255, 255, 255, 0.15);
+}
+
+.slider-group {
+  margin-bottom: 12px;
+}
+
+.slider-label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+}
+
+.slider-label .name {
+  font-size: 0.85em;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.slider-label .value {
+  font-weight: 700;
+  font-size: 1em;
+  font-family: var(--font-mono);
+}
+
+.slider-track {
+  height: 6px;
+  background: rgba(255, 255, 255, 0.06);
+  border-radius: 3px;
+  position: relative;
+  cursor: pointer;
+  overflow: visible;
+}
+
+.slider-fill {
+  height: 100%;
+  border-radius: 3px;
+  transition: width var(--transition-smooth);
+  position: relative;
+}
+
+.slider-thumb {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translate(50%, -50%);
+  width: 20px;
+  height: 20px;
+  background: white;
+  border-radius: 50%;
+  box-shadow: 0 0 12px currentColor;
+  transition: transform var(--transition-fast), box-shadow var(--transition-fast);
+  cursor: grab;
+}
+
+.slider-thumb:active {
+  transform: translate(50%, -50%) scale(1.2);
+  cursor: grabbing;
+}
+
+@keyframes countIn {
+  from { opacity: 0; transform: translateY(0.5em); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.num-animate {
+  animation: countIn 0.4s var(--ease-spring);
+  display: inline-block;
+}
+
+@keyframes breathe {
+  0%, 100% { box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.08); }
+  50% { box-shadow: 0 0 0 6px rgba(20, 184, 166, 0.15); }
+}
+
+.input-breathing {
+  animation: breathe 2s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.05); opacity: 0.8; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+.pulse {
+  animation: pulse 0.6s var(--ease-spring);
+}
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.fade-up {
+  animation: fadeUp 0.5s var(--ease-spring) both;
+}
+
+@keyframes particle {
+  0% { transform: translate(0, 0) scale(1); opacity: 1; }
+  100% { transform: translate(var(--tx), var(--ty)) scale(0); opacity: 0; }
+}
+
+@keyframes ripple {
+  to { transform: scale(4); opacity: 0; }
+}
+
+.card-stagger > * {
+  opacity: 0;
+  animation: fadeUp 0.5s var(--ease-spring) forwards;
+}
+
+.card-stagger > *:nth-child(1) { animation-delay: 0.05s; }
+.card-stagger > *:nth-child(2) { animation-delay: 0.1s; }
+.card-stagger > *:nth-child(3) { animation-delay: 0.15s; }
+.card-stagger > *:nth-child(4) { animation-delay: 0.2s; }
+.card-stagger > *:nth-child(5) { animation-delay: 0.25s; }
+
+.action-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.action-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  border: 0.5px solid transparent;
+  transition: all var(--transition-fast);
+}
+
+.action-sell {
+  background: rgba(239, 68, 68, 0.06);
+  border-color: rgba(239, 68, 68, 0.12);
+}
+
+.action-buy {
+  background: rgba(16, 185, 129, 0.06);
+  border-color: rgba(16, 185, 129, 0.12);
+}
+
+.action-item .action-icon { font-size: 1.2em; flex-shrink: 0; }
+.action-item .action-name { flex: 1; font-size: 0.9em; }
+.action-item .action-amount { font-weight: 700; font-family: var(--font-mono); }
+
+.action-sell .action-amount { color: var(--red); }
+.action-buy .action-amount { color: var(--green); }
+
+.balanced-badge {
+  text-align: center;
+  padding: 12px;
+  background: rgba(16, 185, 129, 0.06);
+  border-radius: var(--radius-sm);
+  border: 0.5px solid rgba(16, 185, 129, 0.15);
+  margin-top: 10px;
+}
+
+.deviation-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  margin-right: 4px;
+}
+
+.deviation-ok { background: var(--green); box-shadow: 0 0 6px var(--green); }
+.deviation-warn { background: var(--gold); box-shadow: 0 0 6px var(--gold); }
+.deviation-danger { background: var(--red); box-shadow: 0 0 6px var(--red); }
+
+.app-container {
+  max-width: 440px;
+  margin: 0 auto;
+  padding: 12px 16px 32px;
+}
+
+.hero-card {
+  padding: 24px 20px;
+  margin-bottom: 12px;
+}
+
+.hero-amount {
+  font-size: 2.4em;
+  font-weight: 200;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+  margin: 4px 0 16px;
+  font-family: var(--font-mono);
+}
+
+.hero-bar {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+
+.hero-bar-segment {
+  height: 4px;
+  transition: flex var(--transition-smooth);
+}
+
+.hero-bar-segment:first-child { border-radius: 4px 0 0 4px; }
+.hero-bar-segment:last-child { border-radius: 0 4px 4px 0; }
+
+.hero-labels {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.65em;
+  color: var(--text-tertiary);
+}
+
+.safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom, 16px);
+}
+
+@supports (padding-top: env(safe-area-inset-top)) {
+  .app-container {
+    padding-top: calc(12px + env(safe-area-inset-top));
+  }
+}
+
+.total-indicator {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px;
+  border-radius: var(--radius-sm);
+  margin-top: 12px;
+  font-size: 0.85em;
+  font-weight: 600;
+  transition: all var(--transition-fast);
+}
+
+.total-valid {
+  background: rgba(16, 185, 129, 0.06);
+  color: var(--green);
+  border: 0.5px solid rgba(16, 185, 129, 0.15);
+}
+
+.total-invalid {
+  background: rgba(239, 68, 68, 0.06);
+  color: var(--red);
+  border: 0.5px solid rgba(239, 68, 68, 0.15);
+}
+
+.slider-constraint {
+  text-align: center;
+  padding: 8px;
+  background: rgba(240, 185, 11, 0.06);
+  border-radius: var(--radius-sm);
+  font-size: 0.8em;
+  color: var(--text-tertiary);
+  margin-top: 12px;
+}
+
+.install-btn {
+  padding: 12px 24px;
+  color: var(--teal);
+  font-weight: 600;
+  cursor: pointer;
+  font-size: 0.9em;
+  background: var(--glass-bg);
+  backdrop-filter: blur(var(--blur-md)) saturate(160%);
+  -webkit-backdrop-filter: blur(var(--blur-md)) saturate(160%);
+  border: 0.5px solid var(--glass-border);
+  border-radius: var(--radius-md);
+  transition: all var(--transition-fast);
+}
+
+.install-btn:hover {
+  border-color: rgba(20, 184, 166, 0.3);
+  box-shadow: 0 0 20px rgba(20, 184, 166, 0.1);
+}
+
+.glass-select {
+  background: rgba(255, 255, 255, 0.04);
+  border: 0.5px solid var(--glass-border);
+  border-radius: 6px;
+  color: var(--text-primary);
+  padding: 4px 8px;
+  font-size: 0.75em;
+  outline: none;
+}
+
+.glass-select option {
+  background: #111827;
+  color: var(--text-primary);
+}
+
+input[type="range"] {
+  width: 100%;
+  margin-top: 8px;
+  accent-color: var(--gold);
+  height: 4px;
+}</style>
+</head>
+<body>
+  <div class="app-container card-stagger" id="app">
+
+    <!-- 区块1: 顶部总览 -->
+    <div class="glass-card hero-card fade-up" id="heroCard">
+      <div class="glow glow-tr"></div>
+      <div class="glow glow-bl"></div>
+      <div style="position:relative;z-index:1">
+        <div style="font-size:0.7em;color:var(--text-tertiary);text-transform:uppercase;letter-spacing:0.06em">
+          总资产
+        </div>
+        <div class="hero-amount" id="totalAmount">¥0</div>
+        <div class="hero-bar" id="heroBar">
+          <div class="hero-bar-segment" style="flex:35;background:var(--teal)"></div>
+          <div class="hero-bar-segment" style="flex:30;background:var(--purple)"></div>
+          <div class="hero-bar-segment" style="flex:20;background:var(--gold)"></div>
+          <div class="hero-bar-segment" style="flex:15;background:var(--orange)"></div>
+        </div>
+        <div class="hero-labels">
+          <span>股票 <b id="heroStockPct">35%</b></span>
+          <span>债券 <b id="heroBondPct">30%</b></span>
+          <span>黄金 <b id="heroGoldPct">20%</b></span>
+          <span>现金 <b id="heroCashPct">15%</b></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 区块2: 目标配置 -->
+    <div class="glass-card fade-up" style="padding:20px;margin-bottom:12px">
+      <div class="glow glow-tr" style="background:radial-gradient(circle,rgba(139,92,246,0.8),transparent 70%)"></div>
+      <div style="position:relative;z-index:1">
+        <div style="font-size:0.75em;color:var(--text-tertiary);text-transform:uppercase;letter-spacing:0.05em;margin-bottom:16px">
+          🎯 目标配置
+        </div>
+        <div id="sliderGroup">
+          <!-- JS 动态生成4条滑块 -->
+        </div>
+        <div class="total-indicator total-valid" id="totalIndicator">
+          ✅ 合计 100%
+        </div>
+        <div style="display:flex;justify-content:space-between;margin-top:12px;padding-top:12px;border-top:0.5px solid var(--glass-border)">
+          <div style="font-size:0.75em;color:var(--text-tertiary)">
+            偏离阈值 <b style="color:var(--text-primary)" id="thresholdValue">±5%</b>
+          </div>
+          <select id="rebalancePeriod" class="glass-select">
+            <option value="quarterly">每季度</option>
+            <option value="semiannual">每半年</option>
+            <option value="annual">每年</option>
+          </select>
+        </div>
+        <input type="range" id="thresholdSlider" min="1" max="15" value="5">
+      </div>
+    </div>
+
+    <!-- 区块3: 当前持仓 -->
+    <div class="glass-card fade-up" style="padding:20px;margin-bottom:12px">
+      <div style="font-size:0.75em;color:var(--text-tertiary);text-transform:uppercase;letter-spacing:0.05em;margin-bottom:16px">
+        💰 当前持仓
+      </div>
+      <div id="holdingsGrid" style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        <!-- JS 动态生成4个输入框 -->
+      </div>
+    </div>
+
+    <!-- 区块4: 偏离度分析 -->
+    <div class="glass-card fade-up" style="padding:20px;margin-bottom:12px">
+      <div style="font-size:0.75em;color:var(--text-tertiary);text-transform:uppercase;letter-spacing:0.05em;margin-bottom:16px">
+        📊 偏离度分析
+      </div>
+      <div style="display:flex;align-items:center;gap:16px">
+        <div style="width:100px;height:100px;flex-shrink:0">
+          <canvas id="chartDonut"></canvas>
+        </div>
+        <div id="deviationList" style="flex:1;font-size:0.8em;line-height:2.2">
+          <!-- JS 动态填充偏离数据 -->
+        </div>
+      </div>
+      <div style="margin-top:12px">
+        <canvas id="chartBar" height="120"></canvas>
+      </div>
+    </div>
+
+    <!-- 区块5: 操作清单 -->
+    <div class="glass-card fade-up" style="padding:20px;margin-bottom:12px" id="actionCard">
+      <div style="font-size:0.75em;color:var(--text-tertiary);text-transform:uppercase;letter-spacing:0.05em;margin-bottom:16px">
+        ✅ 操作清单
+      </div>
+      <div class="action-list" id="actionList">
+        <div style="text-align:center;color:var(--text-tertiary);padding:20px">
+          请输入当前持仓金额
+        </div>
+      </div>
+    </div>
+
+    <!-- PWA 安装提示 -->
+    <div id="installPrompt" style="display:none;text-align:center;padding:16px">
+      <button id="installBtn" class="install-btn">
+        📲 添加到主屏幕
+      </button>
+    </div>
+
+  </div>
+
+  <noscript><p>请启用JavaScript以使用此应用</p></noscript>
+
+  <!-- 粒子 canvas -->
+  <canvas id="particleCanvas" style="position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:9999"></canvas>
+  <script>
+// ===== 资产定义 =====
+const ASSETS = [
+  { id: 'stock',  name: '股票', emoji: '📈', color: '#14b8a6', color2: '#3b82f6', targetPct: 35 },
+  { id: 'bond',   name: '债券', emoji: '🏛️', color: '#8b5cf6', color2: '#6366f1', targetPct: 30 },
+  { id: 'gold',   name: '黄金', emoji: '🥇', color: '#f0b90b', color2: '#f97316', targetPct: 20 },
+  { id: 'cash',   name: '现金', emoji: '💵', color: '#f97316', color2: '#ef4444', targetPct: 15 },
+];
+
+// ===== 应用状态 =====
+const state = {
+  holdings: { stock: 0, bond: 0, gold: 0, cash: 0 },
+  targets: { stock: 35, bond: 30, gold: 20, cash: 15 },
+  threshold: 5,
+  period: 'quarterly',
+};
+
+// ===== localStorage 持久化 =====
+const STORAGE_KEY = 'rebalance-calc-state';
+
+function saveState() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+      holdings: state.holdings,
+      targets: state.targets,
+      threshold: state.threshold,
+      period: state.period,
+    }));
+  } catch (e) {
+    // localStorage may be full or unavailable
+    console.warn('Failed to save state:', e);
+  }
+}
+
+function loadState() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    if (saved) {
+      if (saved.holdings) state.holdings = saved.holdings;
+      if (saved.targets) {
+        state.targets = saved.targets;
+        ASSETS.forEach(a => { a.targetPct = saved.targets[a.id]; });
+      }
+      if (saved.threshold !== undefined) state.threshold = saved.threshold;
+      if (saved.period) state.period = saved.period;
+    }
+  } catch (e) {
+    console.warn('Failed to load saved state:', e);
+  }
+}
+
+// ===== 核心平衡算法 =====
+function calculateRebalance() {
+  const total = Object.values(state.holdings).reduce((a, b) => a + b, 0);
+  if (total === 0) return { total: 0, items: [], needsRebalance: false };
+
+  const items = ASSETS.map(asset => {
+    const current = state.holdings[asset.id] || 0;
+    const target = total * (state.targets[asset.id] / 100);
+    const diff = target - current;
+    const currentPct = (current / total) * 100;
+    const targetPct = state.targets[asset.id];
+    const deviation = currentPct - targetPct;
+    const absDev = Math.abs(deviation);
+
+    let severity = 'ok';
+    if (absDev > state.threshold * 2) severity = 'danger';
+    else if (absDev > state.threshold) severity = 'warn';
+
+    return {
+      ...asset,
+      current,
+      target: Math.round(target * 100) / 100,
+      diff: Math.round(diff * 100) / 100,
+      currentPct: Math.round(currentPct * 100) / 100,
+      targetPct,
+      deviation: Math.round(deviation * 100) / 100,
+      severity,
+      action: diff > 0.01 ? 'buy' : (diff < -0.01 ? 'sell' : 'hold'),
+    };
+  });
+
+  const needsRebalance = items.some(i => i.severity !== 'ok');
+
+  return { total, items, needsRebalance };
+}
+
+// ===== 滑块联动约束（比例和必须 = 100%） =====
+function updateSliderConstraints(changedId, newValue) {
+  const oldValue = state.targets[changedId];
+  state.targets[changedId] = newValue;
+
+  const otherIds = ASSETS.map(a => a.id).filter(id => id !== changedId);
+  const otherSum = otherIds.reduce((s, id) => s + state.targets[id], 0);
+  const total = newValue + otherSum;
+
+  if (total !== 100 && otherSum > 0) {
+    const scale = (100 - newValue) / otherSum;
+    otherIds.forEach(id => {
+      state.targets[id] = Math.round(state.targets[id] * scale);
+    });
+
+    // 处理四舍五入误差
+    const newTotal = Object.values(state.targets).reduce((a, b) => a + b, 0);
+    if (newTotal !== 100) {
+      const largestId = otherIds.reduce((a, b) =>
+        state.targets[b] > state.targets[a] ? b : a
+      );
+      state.targets[largestId] += (100 - newTotal);
+    }
+  }
+
+  // 同步到 ASSETS 数组
+  ASSETS.forEach(a => { a.targetPct = state.targets[a.id]; });
+
+  saveState();
+  if (typeof updateAllUI === 'function') updateAllUI();
+}
+
+// ===== UI 渲染函数 =====
+
+// 生成滑块
+function renderSliders() {
+  const container = document.getElementById('sliderGroup');
+  if (!container) return;
+  container.innerHTML = '';
+
+  ASSETS.forEach(asset => {
+    const group = document.createElement('div');
+    group.className = 'slider-group';
+    const pct = state.targets[asset.id];
+    group.innerHTML = `
+      <div class="slider-label">
+        <span class="name" style="color:${asset.color}">${asset.emoji} ${asset.name}</span>
+        <span class="value" style="color:${asset.color}" id="sliderVal-${asset.id}">${pct}%</span>
+      </div>
+      <div class="slider-track" id="track-${asset.id}">
+        <div class="slider-fill" id="fill-${asset.id}" style="width:${pct}%;background:linear-gradient(90deg,${asset.color},${asset.color2})">
+          <div class="slider-thumb" style="color:${asset.color};box-shadow:0 0 12px ${asset.color}44"></div>
+        </div>
+      </div>
+    `;
+    container.appendChild(group);
+    bindSliderEvents(asset.id, group);
+  });
+}
+
+// 滑块拖拽/点击交互
+function bindSliderEvents(assetId, groupElement) {
+  const track = groupElement.querySelector('.slider-track');
+  const fill = groupElement.querySelector('.slider-fill');
+  const label = document.getElementById('sliderVal-' + assetId);
+  if (!track || !fill || !label) return;
+  let dragging = false;
+
+  function updateFromClientX(clientX) {
+    const rect = track.getBoundingClientRect();
+    let pct = ((clientX - rect.left) / rect.width) * 100;
+    pct = Math.max(1, Math.min(99, Math.round(pct)));
+    updateSliderConstraints(assetId, pct);
+    fill.style.width = pct + '%';
+    label.textContent = pct + '%';
+    const thumb = fill.querySelector('.slider-thumb');
+    if (thumb) {
+      thumb.style.transform = 'translate(50%, -50%) scale(1.15)';
+      setTimeout(() => {
+        thumb.style.transform = 'translate(50%, -50%) scale(1)';
+      }, 150);
+    }
+  }
+
+  track.addEventListener('pointerdown', (e) => {
+    dragging = true;
+    track.setPointerCapture(e.pointerId);
+    updateFromClientX(e.clientX);
+  });
+
+  track.addEventListener('pointermove', (e) => {
+    if (dragging) updateFromClientX(e.clientX);
+  });
+
+  track.addEventListener('pointerup', () => { dragging = false; });
+  track.addEventListener('pointercancel', () => { dragging = false; });
+
+  // Touch support
+  track.addEventListener('touchstart', (e) => {
+    dragging = true;
+    updateFromClientX(e.touches[0].clientX);
+  }, { passive: false });
+
+  track.addEventListener('touchmove', (e) => {
+    if (dragging) {
+      e.preventDefault();
+      updateFromClientX(e.touches[0].clientX);
+    }
+  }, { passive: false });
+
+  track.addEventListener('touchend', () => { dragging = false; });
+}
+
+// 持仓输入框生成
+function renderHoldingInputs() {
+  const grid = document.getElementById('holdingsGrid');
+  if (!grid) return;
+  grid.innerHTML = '';
+
+  ASSETS.forEach(asset => {
+    const cell = document.createElement('div');
+    cell.style.cssText = `
+      background:${asset.color}0F;
+      border-radius:12px;
+      padding:10px;
+      border:0.5px solid ${asset.color}1F;
+      transition: all var(--transition-fast);
+    `;
+
+    const input = document.createElement('input');
+    input.type = 'number';
+    input.className = 'glass-input';
+    input.id = 'holding-' + asset.id;
+    input.value = state.holdings[asset.id] || '';
+    input.placeholder = '金额';
+    input.inputMode = 'decimal';
+    input.style.cssText = 'font-size:0.95em;padding:6px 8px;background:transparent;border:none';
+
+    cell.innerHTML = `<div style="font-size:0.65em;color:${asset.color};margin-bottom:2px">${asset.emoji} ${asset.name}</div>`;
+    cell.appendChild(input);
+
+    input.addEventListener('focus', () => {
+      cell.style.borderColor = `${asset.color}66`;
+      cell.style.boxShadow = `0 0 16px ${asset.color}11`;
+    });
+    input.addEventListener('blur', () => {
+      cell.style.borderColor = `${asset.color}1F`;
+      cell.style.boxShadow = 'none';
+    });
+    input.addEventListener('input', () => {
+      state.holdings[asset.id] = parseFloat(input.value) || 0;
+      saveState();
+      updateAllUI();
+    });
+
+    grid.appendChild(cell);
+  });
+}
+
+// 偏离度列表渲染
+function renderDeviationList(items, total) {
+  const list = document.getElementById('deviationList');
+  if (!list) return;
+  if (total === 0) {
+    list.innerHTML = '<div style="color:var(--text-tertiary);text-align:center;padding:20px">请输入持仓金额</div>';
+    return;
+  }
+
+  list.innerHTML = items.map(item => {
+    const dotClass = item.severity === 'ok' ? 'deviation-ok' :
+                     item.severity === 'warn' ? 'deviation-warn' : 'deviation-danger';
+    const arrow = item.deviation > 0.05 ? '↑' : (item.deviation < -0.05 ? '↓' : '→');
+    const color = item.severity === 'danger' ? 'var(--red)' :
+                  item.severity === 'warn' ? 'var(--gold)' : 'var(--green)';
+    return `
+      <div style="display:flex;align-items:center;gap:6px;color:${color}">
+        <span class="${dotClass} deviation-dot"></span>
+        <span style="color:var(--text-secondary);flex:1">${item.emoji} ${item.name}</span>
+        <span style="font-family:var(--font-mono);font-size:0.85em">${item.currentPct}% ${arrow} ${item.targetPct}%</span>
+      </div>
+    `;
+  }).join('');
+}
+
+// 操作清单渲染
+function renderActionList(items) {
+  const container = document.getElementById('actionList');
+  if (!container) return;
+  const actions = items.filter(i => i.action !== 'hold');
+
+  if (actions.length === 0 && items.length > 0) {
+    container.innerHTML = `
+      <div class="balanced-badge" style="color:var(--green);font-weight:600">
+        ✨ 仓位完美平衡，无需操作
+      </div>
+    `;
+    if (typeof triggerConfetti === 'function') triggerConfetti();
+    return;
+  }
+
+  container.innerHTML = actions.map(item => {
+    const isSell = item.action === 'sell';
+    const cls = isSell ? 'action-sell' : 'action-buy';
+    const icon = isSell ? '📤' : '📥';
+    const verb = isSell ? '卖出' : '买入';
+    const absAmount = Math.abs(item.diff).toFixed(0);
+    return `
+      <div class="action-item ${cls}">
+        <span class="action-icon">${icon}</span>
+        <span class="action-name">${verb} ${item.emoji} ${item.name}</span>
+        <span class="action-amount">${isSell ? '-' : '+'}${absAmount}元</span>
+      </div>
+    `;
+  }).join('');
+
+  // 手续费估算
+  const totalTrade = actions.reduce((s, i) => s + Math.abs(i.diff), 0);
+  const feeEstimate = (totalTrade * 0.001).toFixed(1);
+  container.insertAdjacentHTML('beforeend', `
+    <div style="text-align:center;padding:8px;margin-top:6px;font-size:0.75em;color:var(--text-tertiary);border-top:0.5px solid var(--glass-border)">
+      预计手续费 ~${feeEstimate}元（按0.1%估算）
+    </div>
+  `);
+}
+
+// 总览卡片更新
+function updateHeroCard(total, items) {
+  const totalEl = document.getElementById('totalAmount');
+  if (!totalEl) return;
+  const prevTotal = parseFloat(totalEl.dataset.value) || 0;
+  if (typeof animateNumber === 'function') {
+    animateNumber(totalEl, prevTotal, total, '¥');
+  } else {
+    totalEl.textContent = '¥' + Math.round(total).toLocaleString();
+    totalEl.dataset.value = total;
+  }
+
+  // 更新比例条
+  const bar = document.getElementById('heroBar');
+  if (bar) {
+    const segments = bar.children;
+    const pcts = ASSETS.map(a => state.targets[a.id]);
+    [...segments].forEach((seg, i) => {
+      seg.style.flex = pcts[i];
+    });
+  }
+
+  // 更新百分比标签
+  if (total > 0) {
+    items.forEach(item => {
+      const key = 'hero' + item.id.charAt(0).toUpperCase() + item.id.slice(1) + 'Pct';
+      const pctEl = document.getElementById(key);
+      if (pctEl) pctEl.textContent = item.currentPct + '%';
+    });
+  }
+}
+
+// 总比例指示器更新
+function updateTotalIndicator() {
+  const sum = Object.values(state.targets).reduce((a, b) => a + b, 0);
+  const indicator = document.getElementById('totalIndicator');
+  if (!indicator) return;
+  indicator.className = 'total-indicator ' + (sum === 100 ? 'total-valid' : 'total-invalid');
+  indicator.innerHTML = sum === 100 ? '✅ 合计 100%' : `⚠️ 合计 ${sum}%（需为 100%）`;
+}
+
+// ===== Chart.js 图表 =====
+
+let donutChart = null;
+
+function initDonutChart() {
+  const canvas = document.getElementById('chartDonut');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  donutChart = new Chart(ctx, {
+    type: 'doughnut',
+    data: {
+      labels: ASSETS.map(a => a.name),
+      datasets: [{
+        data: ASSETS.map(a => state.targets[a.id]),
+        backgroundColor: ASSETS.map(a => a.color),
+        borderColor: '#080c17',
+        borderWidth: 2,
+        hoverBorderWidth: 3,
+        hoverBorderColor: 'rgba(255,255,255,0.1)',
+        hoverOffset: 4,
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: true,
+      cutout: '62%',
+      animation: {
+        animateScale: true,
+        animateRotate: true,
+        duration: 800,
+        easing: 'easeInOutQuart',
+      },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: 'rgba(17,24,39,0.95)',
+          titleColor: '#f1f5f9',
+          bodyColor: '#c8cdd8',
+          borderColor: 'rgba(255,255,255,0.08)',
+          borderWidth: 1,
+          padding: 10,
+          callbacks: {
+            label: ctx => ' ' + ctx.label + ': ' + ctx.parsed + '%',
+          }
+        }
+      }
+    }
+  });
+}
+
+function updateDonutChart(items) {
+  if (!donutChart) return;
+  const data = items.map(i => i.currentPct);
+  donutChart.data.datasets[0].data = data;
+  donutChart.update('active');
+}
+
+let barChart = null;
+
+function initBarChart() {
+  const canvas = document.getElementById('chartBar');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  barChart = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: ASSETS.map(a => a.emoji + ' ' + a.name),
+      datasets: [
+        {
+          label: '目标',
+          data: ASSETS.map(a => 0),
+          backgroundColor: 'transparent',
+          borderColor: ASSETS.map(a => a.color),
+          borderWidth: 1.5,
+          borderDash: [4, 4],
+          borderRadius: 0,
+          borderSkipped: false,
+        },
+        {
+          label: '实际',
+          data: ASSETS.map(a => 0),
+          backgroundColor: ASSETS.map(a => a.color + '44'),
+          borderColor: ASSETS.map(a => a.color),
+          borderWidth: 1.5,
+          borderRadius: 4,
+          borderSkipped: false,
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      animation: {
+        duration: 800,
+        easing: 'easeInOutQuart',
+      },
+      plugins: {
+        legend: {
+          position: 'bottom',
+          labels: {
+            color: '#8892a4',
+            usePointStyle: true,
+            padding: 16,
+            font: { size: 11 },
+          }
+        }
+      },
+      scales: {
+        x: {
+          grid: { display: false },
+          ticks: { color: '#8892a4', font: { size: 10 } },
+        },
+        y: {
+          grid: { color: 'rgba(255,255,255,0.04)' },
+          ticks: {
+            color: '#8892a4',
+            font: { size: 10 },
+            callback: v => v + '%',
+          },
+        },
+      },
+    }
+  });
+}
+
+function updateBarChart(items, total) {
+  if (!barChart || total === 0) return;
+  barChart.data.datasets[0].data = items.map(i => i.targetPct);
+  barChart.data.datasets[1].data = items.map(i => i.currentPct);
+  barChart.update('active');
+}
+
+// ===== 动效系统 =====
+
+// 数字滚动动画
+function animateNumber(element, from, to, prefix) {
+  prefix = prefix || '';
+  const duration = 600;
+  const start = performance.now();
+
+  function update(now) {
+    const elapsed = now - start;
+    const progress = Math.min(elapsed / duration, 1);
+    const eased = 1 - Math.pow(1 - progress, 3);
+    const current = from + (to - from) * eased;
+    element.textContent = prefix + Math.round(current).toLocaleString();
+    element.dataset.value = to;
+
+    if (progress < 1) {
+      requestAnimationFrame(update);
+    }
+  }
+
+  requestAnimationFrame(update);
+}
+
+// 粒子庆祝效果
+var particles = [];
+var particleAnimId = null;
+
+function triggerConfetti() {
+  var canvas = document.getElementById('particleCanvas');
+  if (!canvas) return;
+  var ctx = canvas.getContext('2d');
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+
+  particles = [];
+  var colors = ['#14b8a6', '#f0b90b', '#8b5cf6', '#f97316', '#3b82f6'];
+
+  for (var i = 0; i < 60; i++) {
+    particles.push({
+      x: canvas.width / 2,
+      y: canvas.height / 2,
+      vx: (Math.random() - 0.5) * 8,
+      vy: (Math.random() - 0.5) * 8 - 3,
+      size: Math.random() * 4 + 2,
+      color: colors[Math.floor(Math.random() * colors.length)],
+      life: 1,
+      decay: Math.random() * 0.015 + 0.008,
+      gravity: 0.08,
+    });
+  }
+
+  function animate() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    var alive = false;
+
+    for (var i = 0; i < particles.length; i++) {
+      var p = particles[i];
+      p.x += p.vx;
+      p.y += p.vy;
+      p.vy += p.gravity;
+      p.life -= p.decay;
+
+      if (p.life > 0) {
+        alive = true;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        var alpha = Math.floor(p.life * 255).toString(16);
+        if (alpha.length < 2) alpha = '0' + alpha;
+        ctx.fillStyle = p.color + alpha;
+        ctx.fill();
+      }
+    }
+
+    if (alive) {
+      particleAnimId = requestAnimationFrame(animate);
+    } else {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+  }
+
+  if (particleAnimId) cancelAnimationFrame(particleAnimId);
+  particleAnimId = requestAnimationFrame(animate);
+}
+
+// 按钮水波纹效果
+function createRipple(event, element) {
+  var ripple = document.createElement('span');
+  var rect = element.getBoundingClientRect();
+  var size = Math.max(rect.width, rect.height);
+  var x = event.clientX - rect.left - size / 2;
+  var y = event.clientY - rect.top - size / 2;
+
+  ripple.style.cssText = [
+    'position: absolute',
+    'width: ' + size + 'px',
+    'height: ' + size + 'px',
+    'left: ' + x + 'px',
+    'top: ' + y + 'px',
+    'border-radius: 50%',
+    'background: rgba(255,255,255,0.08)',
+    'transform: scale(0)',
+    'animation: ripple 0.6s ease-out',
+    'pointer-events: none',
+  ].join(';');
+
+  element.appendChild(ripple);
+  ripple.addEventListener('animationend', function() { ripple.remove(); });
+}
+
+// 全局 UI 更新
+// 刷新滑块视觉（不重建DOM，避免打断拖拽）
+function refreshSliderVisuals() {
+  ASSETS.forEach(function(asset) {
+    var pct = state.targets[asset.id];
+    var fill = document.getElementById('fill-' + asset.id);
+    var label = document.getElementById('sliderVal-' + asset.id);
+    if (fill) fill.style.width = pct + '%';
+    if (label) label.textContent = pct + '%';
+  });
+}
+
+function updateAllUI() {
+  var result = calculateRebalance();
+  var total = result.total;
+  var items = result.items;
+
+  updateHeroCard(total, items);
+  refreshSliderVisuals();
+  updateDonutChart(items);
+  updateBarChart(items, total);
+  renderDeviationList(items, total);
+  renderActionList(items);
+  updateTotalIndicator();
+}
+
+// ===== PWA 注册与初始化 =====
+
+// Service Worker 注册
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function() {
+    navigator.serviceWorker.register('sw.js').then(function(reg) {
+      console.log('SW registered:', reg.scope);
+    }).catch(function(err) {
+      console.warn('SW registration failed:', err);
+    });
+  });
+}
+
+// PWA 安装提示
+var deferredPrompt = null;
+
+window.addEventListener('beforeinstallprompt', function(e) {
+  e.preventDefault();
+  deferredPrompt = e;
+  var promptEl = document.getElementById('installPrompt');
+  if (promptEl) promptEl.style.display = 'block';
+});
+
+window.addEventListener('appinstalled', function() {
+  var promptEl = document.getElementById('installPrompt');
+  if (promptEl) promptEl.style.display = 'none';
+  deferredPrompt = null;
+});
+
+// 应用初始化
+function init() {
+  loadState();
+
+  // 同步 targetPct
+  ASSETS.forEach(function(a) { a.targetPct = state.targets[a.id]; });
+
+  renderSliders();
+  renderHoldingInputs();
+  initDonutChart();
+  initBarChart();
+  updateAllUI();
+
+  // 阈值滑块
+  var thresholdSlider = document.getElementById('thresholdSlider');
+  if (thresholdSlider) {
+    thresholdSlider.value = state.threshold;
+    thresholdSlider.addEventListener('input', function() {
+      state.threshold = parseInt(thresholdSlider.value);
+      document.getElementById('thresholdValue').textContent = '±' + state.threshold + '%';
+      saveState();
+      updateAllUI();
+    });
+    document.getElementById('thresholdValue').textContent = '±' + state.threshold + '%';
+  }
+
+  // 再平衡周期
+  var periodSelect = document.getElementById('rebalancePeriod');
+  if (periodSelect) {
+    periodSelect.value = state.period;
+    periodSelect.addEventListener('change', function(e) {
+      state.period = e.target.value;
+      saveState();
+    });
+  }
+
+  // 安装按钮
+  var installBtn = document.getElementById('installBtn');
+  if (installBtn) {
+    installBtn.addEventListener('click', function() {
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        deferredPrompt.userChoice.then(function(result) {
+          console.log('Install result:', result.outcome);
+          deferredPrompt = null;
+          document.getElementById('installPrompt').style.display = 'none';
+        });
+      }
+    });
+  }
+}
+
+document.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>

@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Generate App Icons</title>
+  <style>
+    body {
+      font-family: -apple-system, sans-serif;
+      max-width: 600px;
+      margin: 50px auto;
+      padding: 20px;
+      background: #080c17;
+      color: #e2e8f0;
+      text-align: center;
+    }
+    h1 { color: #14b8a6; margin-bottom: 30px; }
+    .preview { margin: 20px 0; }
+    canvas { border-radius: 20px; box-shadow: 0 4px 24px rgba(0,0,0,0.5); margin: 10px; }
+    .status { color: #94a3b8; margin-top: 20px; font-size: 14px; }
+    button {
+      background: linear-gradient(135deg, #14b8a6, #3b82f6);
+      color: white;
+      border: none;
+      padding: 14px 32px;
+      font-size: 16px;
+      border-radius: 12px;
+      cursor: pointer;
+      margin: 10px;
+    }
+    button:hover { opacity: 0.9; }
+  </style>
+</head>
+<body>
+  <h1>App Icon Generator</h1>
+  <p>Open this page in a browser to generate and download the PWA app icons.</p>
+  <div class="preview" id="preview"></div>
+  <button onclick="generateBoth()">Generate & Download Icons</button>
+  <div class="status" id="status">Click the button to generate icons</div>
+
+  <script>
+    function generateIcon(size) {
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+
+      // Rounded rectangle background with gradient
+      const gradient = ctx.createLinearGradient(0, 0, size, size);
+      gradient.addColorStop(0, '#14b8a6');
+      gradient.addColorStop(0.5, '#3b82f6');
+      gradient.addColorStop(1, '#8b5cf6');
+
+      const r = size * 0.22;
+      ctx.beginPath();
+      ctx.moveTo(r, 0);
+      ctx.lineTo(size - r, 0);
+      ctx.quadraticCurveTo(size, 0, size, r);
+      ctx.lineTo(size, size - r);
+      ctx.quadraticCurveTo(size, size, size - r, size);
+      ctx.lineTo(r, size);
+      ctx.quadraticCurveTo(0, size, 0, size - r);
+      ctx.lineTo(0, r);
+      ctx.quadraticCurveTo(0, 0, r, 0);
+      ctx.closePath();
+      ctx.fillStyle = gradient;
+      ctx.fill();
+
+      // Emoji text
+      ctx.fillStyle = 'white';
+      ctx.font = `bold ${size * 0.4}px -apple-system, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('⚖️', size / 2, size / 2);
+
+      return canvas;
+    }
+
+    function downloadCanvas(canvas, filename) {
+      canvas.toBlob(blob => {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      });
+    }
+
+    function generateBoth() {
+      document.getElementById('status').textContent = 'Generating...';
+
+      const preview192 = generateIcon(192);
+      const preview512 = generateIcon(512);
+
+      // Show previews
+      const previewDiv = document.getElementById('preview');
+      previewDiv.innerHTML = '';
+      previewDiv.appendChild(preview192);
+      previewDiv.appendChild(preview512);
+
+      // Trigger downloads
+      setTimeout(() => downloadCanvas(preview192, 'icon-192.png'), 300);
+      setTimeout(() => downloadCanvas(preview512, 'icon-512.png'), 800);
+
+      document.getElementById('status').textContent =
+        'Icons downloaded! Save them to the icons/ folder as icon-192.png and icon-512.png';
+    }
+  </script>
+</body>
+</html>
