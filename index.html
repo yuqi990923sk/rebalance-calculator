@@ -120,64 +120,82 @@ body {
   color: rgba(255, 255, 255, 0.15);
 }
 
-.slider-group {
-  margin-bottom: 12px;
-}
-
-.slider-label {
+/* Target control with +/- buttons */
+.target-control {
   display: flex;
+  align-items: center;
   justify-content: space-between;
-  align-items: center;
-  margin-bottom: 6px;
+  padding: 10px 0;
+  border-bottom: 0.5px solid rgba(255,255,255,0.04);
 }
 
-.slider-label .name {
-  font-size: 0.85em;
-  font-weight: 600;
+.target-control:last-child {
+  border-bottom: none;
+}
+
+.target-control .asset-info {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
+  font-size: 0.9em;
+  font-weight: 600;
+  min-width: 90px;
 }
 
-.slider-label .value {
-  font-weight: 700;
-  font-size: 1em;
-  font-family: var(--font-mono);
+.target-control .pct-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
-.slider-track {
-  height: 6px;
-  background: rgba(255, 255, 255, 0.06);
-  border-radius: 3px;
-  position: relative;
-  cursor: pointer;
-  overflow: visible;
-}
-
-.slider-fill {
-  height: 100%;
-  border-radius: 3px;
-  transition: width var(--transition-smooth);
-  position: relative;
-}
-
-.slider-thumb {
-  position: absolute;
-  right: 0;
-  top: 50%;
-  transform: translate(50%, -50%);
-  width: 20px;
-  height: 20px;
-  background: white;
+.pct-btn {
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
-  box-shadow: 0 0 12px currentColor;
-  transition: transform var(--transition-fast), box-shadow var(--transition-fast);
-  cursor: grab;
+  border: 1px solid rgba(255,255,255,0.12);
+  background: rgba(255,255,255,0.04);
+  color: var(--text-primary);
+  font-size: 1.3em;
+  font-weight: 500;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all var(--transition-fast);
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
-.slider-thumb:active {
-  transform: translate(50%, -50%) scale(1.2);
-  cursor: grabbing;
+.pct-btn:active {
+  background: rgba(255,255,255,0.12);
+  transform: scale(0.92);
+}
+
+.pct-btn.minus { color: var(--red); }
+.pct-btn.plus { color: var(--green); }
+
+.pct-value {
+  font-size: 1.1em;
+  font-weight: 700;
+  font-family: var(--font-mono);
+  min-width: 40px;
+  text-align: center;
+}
+
+.pct-bar-wrap {
+  flex: 1;
+  margin: 0 12px;
+  height: 4px;
+  background: rgba(255,255,255,0.06);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.pct-bar-fill {
+  height: 100%;
+  border-radius: 2px;
+  transition: width var(--transition-smooth);
 }
 
 @keyframes countIn {
@@ -613,117 +631,97 @@ function calculateRebalance() {
   return { total, items, needsRebalance };
 }
 
-// ===== 滑块联动约束（比例和必须 = 100%） =====
-function updateSliderConstraints(changedId, newValue) {
-  const oldValue = state.targets[changedId];
-  state.targets[changedId] = newValue;
-
-  const otherIds = ASSETS.map(a => a.id).filter(id => id !== changedId);
-  const otherSum = otherIds.reduce((s, id) => s + state.targets[id], 0);
-  const total = newValue + otherSum;
-
-  if (total !== 100 && otherSum > 0) {
-    const scale = (100 - newValue) / otherSum;
-    otherIds.forEach(id => {
-      state.targets[id] = Math.round(state.targets[id] * scale);
-    });
-
-    // 处理四舍五入误差
-    const newTotal = Object.values(state.targets).reduce((a, b) => a + b, 0);
-    if (newTotal !== 100) {
-      const largestId = otherIds.reduce((a, b) =>
-        state.targets[b] > state.targets[a] ? b : a
-      );
-      state.targets[largestId] += (100 - newTotal);
-    }
-  }
-
-  // 同步到 ASSETS 数组
-  ASSETS.forEach(a => { a.targetPct = state.targets[a.id]; });
-
-  saveState();
-  if (typeof updateAllUI === 'function') updateAllUI();
-}
 
 // ===== UI 渲染函数 =====
 
-// 生成滑块
-function renderSliders() {
-  const container = document.getElementById('sliderGroup');
+// ===== 目标配置控件（+/- 按钮） =====
+
+function renderTargetControls() {
+  var container = document.getElementById('sliderGroup');
   if (!container) return;
   container.innerHTML = '';
 
-  ASSETS.forEach(asset => {
-    const group = document.createElement('div');
-    group.className = 'slider-group';
-    const pct = state.targets[asset.id];
-    group.innerHTML = `
-      <div class="slider-label">
-        <span class="name" style="color:${asset.color}">${asset.emoji} ${asset.name}</span>
-        <span class="value" style="color:${asset.color}" id="sliderVal-${asset.id}">${pct}%</span>
-      </div>
-      <div class="slider-track" id="track-${asset.id}">
-        <div class="slider-fill" id="fill-${asset.id}" style="width:${pct}%;background:linear-gradient(90deg,${asset.color},${asset.color2})">
-          <div class="slider-thumb" style="color:${asset.color};box-shadow:0 0 12px ${asset.color}44"></div>
-        </div>
-      </div>
-    `;
-    container.appendChild(group);
-    bindSliderEvents(asset.id, group);
+  ASSETS.forEach(function(asset) {
+    var pct = state.targets[asset.id];
+    var row = document.createElement('div');
+    row.className = 'target-control';
+    row.innerHTML =
+      '<div class="asset-info">' +
+        '<span style="color:' + asset.color + '">' + asset.emoji + ' ' + asset.name + '</span>' +
+      '</div>' +
+      '<div class="pct-bar-wrap">' +
+        '<div class="pct-bar-fill" id="bar-' + asset.id + '" style="width:' + pct + '%;background:linear-gradient(90deg,' + asset.color + ',' + asset.color2 + ')"></div>' +
+      '</div>' +
+      '<div class="pct-controls">' +
+        '<button class="pct-btn minus" data-id="' + asset.id + '" data-delta="-1">−</button>' +
+        '<span class="pct-value" style="color:' + asset.color + '" id="pctVal-' + asset.id + '">' + pct + '%</span>' +
+        '<button class="pct-btn plus" data-id="' + asset.id + '" data-delta="+1">+</button>' +
+      '</div>';
+    container.appendChild(row);
+  });
+
+  // Bind click events
+  container.querySelectorAll('.pct-btn').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      var assetId = btn.dataset.id;
+      var delta = parseInt(btn.dataset.delta);
+      var newVal = state.targets[assetId] + delta;
+
+      // Clamp 0-100
+      if (newVal < 0) newVal = 0;
+      if (newVal > 100) newVal = 100;
+
+      state.targets[assetId] = newVal;
+      ASSETS.forEach(function(a) { a.targetPct = state.targets[a.id]; });
+
+      // Quick long-press: hold for rapid change
+      updateTargetControlUI();
+      saveState();
+      updateAllUI();
+    });
+  });
+
+  // Long-press for rapid change
+  var longPressTimer = null;
+  var longPressInterval = null;
+
+  container.querySelectorAll('.pct-btn').forEach(function(btn) {
+    btn.addEventListener('pointerdown', function(e) {
+      longPressTimer = setTimeout(function() {
+        longPressInterval = setInterval(function() {
+          var assetId = btn.dataset.id;
+          var delta = parseInt(btn.dataset.delta);
+          var newVal = state.targets[assetId] + delta;
+          if (newVal < 0) newVal = 0;
+          if (newVal > 100) newVal = 100;
+          state.targets[assetId] = newVal;
+          ASSETS.forEach(function(a) { a.targetPct = state.targets[a.id]; });
+          updateTargetControlUI();
+          saveState();
+          updateAllUI();
+        }, 80);
+      }, 400);
+    });
+
+    btn.addEventListener('pointerup', function() {
+      clearTimeout(longPressTimer);
+      clearInterval(longPressInterval);
+    });
+    btn.addEventListener('pointerleave', function() {
+      clearTimeout(longPressTimer);
+      clearInterval(longPressInterval);
+    });
   });
 }
 
-// 滑块拖拽/点击交互
-function bindSliderEvents(assetId, groupElement) {
-  const track = groupElement.querySelector('.slider-track');
-  const fill = groupElement.querySelector('.slider-fill');
-  const label = document.getElementById('sliderVal-' + assetId);
-  if (!track || !fill || !label) return;
-  let dragging = false;
-
-  function updateFromClientX(clientX) {
-    const rect = track.getBoundingClientRect();
-    let pct = ((clientX - rect.left) / rect.width) * 100;
-    pct = Math.max(1, Math.min(99, Math.round(pct)));
-    updateSliderConstraints(assetId, pct);
-    fill.style.width = pct + '%';
-    label.textContent = pct + '%';
-    const thumb = fill.querySelector('.slider-thumb');
-    if (thumb) {
-      thumb.style.transform = 'translate(50%, -50%) scale(1.15)';
-      setTimeout(() => {
-        thumb.style.transform = 'translate(50%, -50%) scale(1)';
-      }, 150);
-    }
-  }
-
-  track.addEventListener('pointerdown', (e) => {
-    dragging = true;
-    track.setPointerCapture(e.pointerId);
-    updateFromClientX(e.clientX);
+function updateTargetControlUI() {
+  ASSETS.forEach(function(asset) {
+    var pct = state.targets[asset.id];
+    var valEl = document.getElementById('pctVal-' + asset.id);
+    var barEl = document.getElementById('bar-' + asset.id);
+    if (valEl) valEl.textContent = pct + '%';
+    if (barEl) barEl.style.width = pct + '%';
   });
-
-  track.addEventListener('pointermove', (e) => {
-    if (dragging) updateFromClientX(e.clientX);
-  });
-
-  track.addEventListener('pointerup', () => { dragging = false; });
-  track.addEventListener('pointercancel', () => { dragging = false; });
-
-  // Touch support
-  track.addEventListener('touchstart', (e) => {
-    dragging = true;
-    updateFromClientX(e.touches[0].clientX);
-  }, { passive: false });
-
-  track.addEventListener('touchmove', (e) => {
-    if (dragging) {
-      e.preventDefault();
-      updateFromClientX(e.touches[0].clientX);
-    }
-  }, { passive: false });
-
-  track.addEventListener('touchend', () => { dragging = false; });
 }
 
 // 持仓输入框生成
@@ -872,11 +870,21 @@ function updateHeroCard(total, items) {
 
 // 总比例指示器更新
 function updateTotalIndicator() {
-  const sum = Object.values(state.targets).reduce((a, b) => a + b, 0);
-  const indicator = document.getElementById('totalIndicator');
+  var sum = Object.values(state.targets).reduce(function(a, b) { return a + b; }, 0);
+  var indicator = document.getElementById('totalIndicator');
   if (!indicator) return;
-  indicator.className = 'total-indicator ' + (sum === 100 ? 'total-valid' : 'total-invalid');
-  indicator.innerHTML = sum === 100 ? '✅ 合计 100%' : `⚠️ 合计 ${sum}%（需为 100%）`;
+
+  var diff = sum - 100;
+  if (diff === 0) {
+    indicator.className = 'total-indicator total-valid';
+    indicator.innerHTML = '✅ 合计 100% — 配置完美';
+  } else if (diff > 0) {
+    indicator.className = 'total-indicator total-invalid';
+    indicator.innerHTML = '⚠️ 超出 ' + diff + '% — 请调低某些资产';
+  } else {
+    indicator.className = 'total-indicator total-invalid';
+    indicator.innerHTML = '⚠️ 还差 ' + Math.abs(diff) + '% — 请调高某些资产';
+  }
 }
 
 // ===== Chart.js 图表 =====
@@ -1122,24 +1130,13 @@ function createRipple(event, element) {
 }
 
 // 全局 UI 更新
-// 刷新滑块视觉（不重建DOM，避免打断拖拽）
-function refreshSliderVisuals() {
-  ASSETS.forEach(function(asset) {
-    var pct = state.targets[asset.id];
-    var fill = document.getElementById('fill-' + asset.id);
-    var label = document.getElementById('sliderVal-' + asset.id);
-    if (fill) fill.style.width = pct + '%';
-    if (label) label.textContent = pct + '%';
-  });
-}
-
 function updateAllUI() {
   var result = calculateRebalance();
   var total = result.total;
   var items = result.items;
 
   updateHeroCard(total, items);
-  refreshSliderVisuals();
+  updateTargetControlUI();
   updateDonutChart(items);
   updateBarChart(items, total);
   renderDeviationList(items, total);
@@ -1183,7 +1180,7 @@ function init() {
   // 同步 targetPct
   ASSETS.forEach(function(a) { a.targetPct = state.targets[a.id]; });
 
-  renderSliders();
+  renderTargetControls();
   renderHoldingInputs();
   initDonutChart();
   initBarChart();
