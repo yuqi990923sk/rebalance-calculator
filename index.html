@@ -435,7 +435,52 @@ input[type="range"] {
   margin-top: 8px;
   accent-color: var(--gold);
   height: 4px;
-}</style>
+}
+/* ===== 回撤跟踪 ===== */
+.dd-hero{display:flex;justify-content:space-between;align-items:flex-end;gap:12px}
+.dd-big{font-size:2.1em;font-weight:800;font-family:var(--font-mono);line-height:1.1;color:var(--green)}
+.dd-big.warn{color:var(--gold)} .dd-big.danger{color:var(--red)}
+.dd-sub{font-size:0.72em;color:var(--text-tertiary);margin-top:4px}
+.dd-mini{font-size:0.72em;color:var(--text-tertiary);text-align:right;line-height:1.9}
+.dd-mini b{color:var(--text-primary);font-family:var(--font-mono);font-weight:600}
+.dd-badge{font-size:0.68em;padding:3px 10px;border-radius:999px;border:0.5px solid var(--glass-border);color:var(--text-tertiary);background:rgba(255,255,255,.03)}
+.dd-badge.ok{color:var(--green);border-color:rgba(16,185,129,.35);background:rgba(16,185,129,.08)}
+.dd-badge.warn{color:var(--gold);border-color:rgba(240,185,11,.35);background:rgba(240,185,11,.08)}
+.dd-badge.danger{color:var(--red);border-color:rgba(239,68,68,.35);background:rgba(239,68,68,.08)}
+.spark-wrap{margin:12px 0 4px;height:96px}
+.dd-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.dd-field{background:rgba(255,255,255,.03);border:0.5px solid rgba(255,255,255,.06);border-radius:12px;padding:8px 10px}
+.dd-field label{display:block;font-size:0.64em;color:var(--text-tertiary);margin-bottom:2px}
+.dd-field input{border:none;background:transparent;padding:0;font-size:0.95em}
+.btn-primary{flex:1;border:none;border-radius:12px;padding:12px;font-size:0.85em;font-weight:700;color:#04211d;background:linear-gradient(135deg,#14b8a6,#3b82f6);cursor:pointer}
+.btn-primary:active{transform:scale(.97)}
+.btn-ghost{flex:0 0 auto;border:0.5px solid var(--glass-border);background:rgba(255,255,255,.03);color:var(--text-secondary);border-radius:12px;padding:12px 14px;font-size:0.8em;cursor:pointer}
+.btn-ghost:active{background:rgba(255,255,255,.08)}
+.hist-list{margin-top:10px;border-top:0.5px solid var(--glass-border)}
+.hist-item{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:0.5px solid rgba(255,255,255,.04);font-size:0.74em}
+.hist-item .hd{color:var(--text-tertiary);font-family:var(--font-mono);width:74px}
+.hist-item .hv{color:var(--text-secondary);font-family:var(--font-mono);flex:1;text-align:right}
+.hist-item .hn{font-family:var(--font-mono);width:74px;text-align:right}
+.hist-item .hx{width:26px;text-align:center;color:var(--text-tertiary);cursor:pointer;font-size:1.1em;line-height:1}
+.dd-tip{font-size:0.64em;color:var(--text-tertiary);line-height:1.7;margin-top:10px}
+.backup-row{display:flex;gap:8px;margin-top:10px}
+
+
+@media (max-width: 400px) {
+  .hero-labels { font-size: 0.64em; gap: 6px; }
+  .hero-amount { font-size: 2.1em; }
+  .dd-big { font-size: 1.85em; }
+  .dd-hero { flex-wrap: wrap; }
+  .dd-mini { text-align: left; line-height: 1.7; }
+  .hist-item .hd, .hist-item .hn { width: 62px; }
+  .hist-item .hx { width: 22px; }
+}
+
+.hero-dd{margin-top:12px;display:inline-flex;align-items:center;gap:6px;font-size:0.72em;color:var(--text-secondary);font-family:var(--font-mono);padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.04);border:0.5px solid rgba(255,255,255,.08)}
+.hero-dd.warn{color:var(--gold);border-color:rgba(240,185,11,.3)}
+.hero-dd.danger{color:var(--red);border-color:rgba(239,68,68,.3)}
+.remind-row{display:flex;gap:8px;margin-top:8px}
+</style>
 </head>
 <body>
   <div class="app-container card-stagger" id="app">
@@ -461,6 +506,7 @@ input[type="range"] {
           <span>黄金 <b id="heroGoldPct">20%</b></span>
           <span>现金 <b id="heroCashPct">15%</b></span>
         </div>
+        <div class="hero-dd" id="heroDD">回撤 —</div>
       </div>
     </div>
 
@@ -519,6 +565,46 @@ input[type="range"] {
       </div>
     </div>
 
+    <!-- 区块4.5: 回撤跟踪 -->
+    <div class="glass-card fade-up" style="padding:20px;margin-bottom:12px" id="ddCard">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+        <div style="font-size:0.75em;color:var(--text-tertiary);text-transform:uppercase;letter-spacing:0.05em">📉 回撤跟踪</div>
+        <span class="dd-badge" id="ddBadge">正常</span>
+      </div>
+      <div class="dd-hero">
+        <div>
+          <div class="dd-big" id="ddValue">0.00%</div>
+          <div class="dd-sub" id="ddHint">—</div>
+        </div>
+        <div class="dd-mini">
+          净值 <b id="ddNav">1.0000</b><br>
+          峰值 <b id="ddPeak">1.0000</b><br>
+          核心市值 <b id="ddCore">¥0</b>
+        </div>
+      </div>
+      <div class="spark-wrap"><canvas id="chartNav" height="96"></canvas></div>
+      <div class="dd-grid">
+        <div class="dd-field"><label>成本基准（元）</label><input id="costBasis" class="glass-input" type="number" inputmode="decimal" step="0.01"></div>
+        <div class="dd-field"><label>本次外部净流入（元）</label><input id="extFlow" class="glass-input" type="number" inputmode="decimal" placeholder="0" step="1"></div>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:10px">
+        <button id="recordBtn" class="btn-primary">记录今天</button>
+        <button id="undoBtn" class="btn-ghost">撤销</button>
+      </div>
+      <div id="histList" class="hist-list"></div>
+      <div class="dd-tip">回撤 = 净值 ÷ 峰值 − 1；净值只跟市场走，加钱不算收益。核心市值 = 股票+债券+黄金（不含现金，现金算子弹）。</div>
+      <div class="backup-row">
+        <button id="exportBtn" class="btn-ghost" style="flex:1">⬇ 备份数据</button>
+        <button id="importBtn" class="btn-ghost" style="flex:1">⬆ 恢复数据</button>
+        <input id="importFile" type="file" accept="application/json" style="display:none">
+      </div>
+      <div class="remind-row">
+        <button id="remindBtn" class="btn-ghost" style="flex:1">🔔 每周五提醒</button>
+        <button id="icsBtn" class="btn-ghost" style="flex:1">📅 存进日历</button>
+      </div>
+      <div class="dd-tip" id="remindTip" style="display:none"></div>
+    </div>
+
     <!-- 区块5: 操作清单 -->
     <div class="glass-card fade-up" style="padding:20px;margin-bottom:12px" id="actionCard">
       <div style="font-size:0.75em;color:var(--text-tertiary);text-transform:uppercase;letter-spacing:0.05em;margin-bottom:16px">
@@ -556,9 +642,11 @@ const ASSETS = [
 // ===== 应用状态 =====
 const state = {
   holdings: { stock: 0, bond: 0, gold: 0, cash: 0 },
-  targets: { stock: 35, bond: 30, gold: 20, cash: 15 },
+  targets: { stock: 50, bond: 30, gold: 10, cash: 10 },
   threshold: 5,
-  period: 'quarterly',
+  period: 'semiannual',
+  costBasis: 4321.01,
+  history: [],
 };
 
 // ===== localStorage 持久化 =====
@@ -571,6 +659,8 @@ function saveState() {
       targets: state.targets,
       threshold: state.threshold,
       period: state.period,
+      costBasis: state.costBasis,
+      history: state.history,
     }));
   } catch (e) {
     // localStorage may be full or unavailable
@@ -589,6 +679,8 @@ function loadState() {
       }
       if (saved.threshold !== undefined) state.threshold = saved.threshold;
       if (saved.period) state.period = saved.period;
+      if (typeof saved.costBasis === 'number') state.costBasis = saved.costBasis;
+      if (Array.isArray(saved.history)) state.history = saved.history;
     }
   } catch (e) {
     console.warn('Failed to load saved state:', e);
@@ -1142,6 +1234,372 @@ function updateAllUI() {
   renderDeviationList(items, total);
   renderActionList(items);
   updateTotalIndicator();
+  var dd = computeDD();
+  renderDD(dd);
+  updateNavChart(dd);
+  renderHistory();
+}
+
+
+// ===== 回撤跟踪 =====
+var navChart = null;
+
+function coreValue() {
+  return (state.holdings.stock || 0) + (state.holdings.bond || 0) + (state.holdings.gold || 0);
+}
+
+function todayStr() {
+  var d = new Date();
+  var m = String(d.getMonth() + 1).padStart(2, '0');
+  var day = String(d.getDate()).padStart(2, '0');
+  return d.getFullYear() + '-' + m + '-' + day;
+}
+
+function computeDD() {
+  var h = state.history || [];
+  var core = coreValue();
+  var cost = state.costBasis || core || 1;
+  if (!h.length) {
+    return { core: core, units: cost, navs: [1], nav: 1, peak: 1, peakDate: '—', dd: 0, has: false };
+  }
+  var units = state.costBasis || h[0].v;
+  var navs = [1];
+  var peak = 1, peakDate = h[0].d;
+  for (var i = 1; i < h.length; i++) {
+    var prev = navs[i - 1];
+    units += (h[i].c || 0) / prev;
+    var nav = h[i].v / units;
+    navs.push(nav);
+    if (nav > peak) { peak = nav; peakDate = h[i].d; }
+  }
+  var live = core / units;
+  var curPeak = peak, pkDate = peakDate;
+  if (live > curPeak) { curPeak = live; pkDate = '今天'; }
+  return { core: core, units: units, navs: navs, nav: live, peak: curPeak, peakDate: pkDate, dd: live / curPeak - 1, has: true };
+}
+
+function renderDD(dd) {
+  var badge = document.getElementById('ddBadge');
+  var valEl = document.getElementById('ddValue');
+  var hintEl = document.getElementById('ddHint');
+  if (!valEl) return;
+  if (dd.core <= 0) {
+    valEl.textContent = '—';
+    valEl.className = 'dd-big';
+    if (badge) { badge.textContent = '待录入'; badge.className = 'dd-badge ok'; }
+    if (hintEl) hintEl.textContent = '先在「当前持仓」里填上金额，回撤会自动算';
+    var navEl0 = document.getElementById('ddNav');
+    var peakEl0 = document.getElementById('ddPeak');
+    var coreEl0 = document.getElementById('ddCore');
+    if (navEl0) navEl0.textContent = '—';
+    if (peakEl0) peakEl0.textContent = dd.peak.toFixed(4);
+    if (coreEl0) coreEl0.textContent = '¥0';
+    var cb0 = document.getElementById('costBasis');
+    if (cb0 && document.activeElement !== cb0) cb0.value = (Math.round(dd.units * 100) / 100).toFixed(2);
+    renderHeroDD(dd);
+    showRecordReminder();
+    return;
+  }
+  var ddPct = dd.dd * 100;
+  var st, cls, label;
+  if (ddPct <= -20) { st = 'danger'; label = '复盘'; }
+  else if (ddPct <= -12) { st = 'danger'; label = '加仓'; }
+  else if (ddPct <= -8) { st = 'warn'; label = '注意'; }
+  else { st = 'ok'; label = '正常'; }
+
+  valEl.textContent = (ddPct >= 0 ? '+' : '') + ddPct.toFixed(2) + '%';
+  valEl.className = 'dd-big ' + (st === 'ok' ? '' : st);
+  if (badge) { badge.textContent = label; badge.className = 'dd-badge ' + (st === 'ok' ? 'ok' : st); }
+
+  var hint;
+  if (ddPct > -8) hint = '距「−8% 注意线」还有 ' + (ddPct + 8).toFixed(1) + ' 个点';
+  else if (ddPct > -12) hint = '距「−12% 加仓线」还有 ' + (ddPct + 12).toFixed(1) + ' 个点';
+  else if (ddPct > -20) hint = '已过加仓线：用现金 300–500 元按目标比例补';
+  else hint = '已到 −20% 复盘线：只检查基本面，不卖';
+  if (hintEl) hintEl.textContent = hint;
+
+  var navEl = document.getElementById('ddNav');
+  var peakEl = document.getElementById('ddPeak');
+  var coreEl = document.getElementById('ddCore');
+  if (navEl) navEl.textContent = dd.nav.toFixed(4);
+  if (peakEl) peakEl.textContent = dd.peak.toFixed(4) + (dd.peakDate && dd.peakDate !== '—' ? ' ' + dd.peakDate : '');
+  if (coreEl) coreEl.textContent = '¥' + Math.round(dd.core).toLocaleString();
+  renderHeroDD(dd);
+  showRecordReminder();
+  var costInput = document.getElementById('costBasis');
+  if (costInput && document.activeElement !== costInput) costInput.value = (Math.round(dd.units * 100) / 100).toFixed(2);
+}
+
+function updateNavChart(dd) {
+  if (!navChart) return;
+  var pts = (dd.navs || []).map(function (n) { return n * 100; });
+  if (dd.has && dd.core > 0) pts.push(dd.nav * 100);
+  navChart.data.labels = pts.map(function (_, i) { return i; });
+  navChart.data.datasets[0].data = pts;
+  navChart.update();
+}
+
+function initNavChart() {
+  var c = document.getElementById('chartNav');
+  if (!c || typeof Chart === 'undefined') return;
+  navChart = new Chart(c.getContext('2d'), {
+    type: 'line',
+    data: {
+      labels: [],
+      datasets: [{
+        data: [],
+        borderColor: '#14b8a6',
+        backgroundColor: 'rgba(20,184,166,0.12)',
+        fill: true,
+        tension: 0.35,
+        pointRadius: 0,
+        borderWidth: 2,
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      animation: { duration: 350 },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            label: function (ctx) { return '净值 ' + (ctx.parsed.y / 100).toFixed(4); }
+          }
+        }
+      },
+      scales: {
+        x: { display: false },
+        y: {
+          grid: { color: 'rgba(255,255,255,0.05)' },
+          ticks: { color: '#8892a4', font: { size: 9 }, callback: function (v) { return (v / 100).toFixed(2); } }
+        }
+      }
+    }
+  });
+}
+
+function renderHistory() {
+  var list = document.getElementById('histList');
+  if (!list) return;
+  var h = state.history || [];
+  if (!h.length) { list.innerHTML = ''; return; }
+  var dd = computeDD();
+  var rows = h.slice(-6).reverse().map(function (e, idx) {
+    var i = h.length - 1 - idx;
+    var nav = dd.navs[i] || 1;
+    var ddPct = (nav / dd.peak - 1) * 100;
+    var color = ddPct <= -12 ? 'var(--red)' : (ddPct <= -8 ? 'var(--gold)' : 'var(--text-secondary)');
+    return '<div class="hist-item">' +
+      '<span class="hd">' + e.d + '</span>' +
+      '<span class="hv">¥' + Math.round(e.v).toLocaleString() + (e.c ? (e.c > 0 ? ' +' : ' ') + e.c : '') + '</span>' +
+      '<span class="hn" style="color:' + color + '">' + (ddPct >= 0 ? '+' : '') + ddPct.toFixed(1) + '%</span>' +
+      '<span class="hx" data-i="' + i + '">×</span>' +
+      '</div>';
+  }).join('');
+  list.innerHTML = rows;
+  list.querySelectorAll('.hx').forEach(function (el) {
+    el.addEventListener('click', function () {
+      var i = parseInt(el.dataset.i);
+      if (i === 0) { alert('基准记录不能删；要改基准请直接改「成本基准」'); return; }
+      state.history.splice(i, 1);
+      saveState(); updateAllUI();
+    });
+  });
+}
+
+function seedHistory() {
+  if (!state.history || !state.history.length) {
+    state.history = [
+      { d: '2026-11-13', v: state.costBasis || 4321.01, c: 0 },
+      { d: '2026-11-26', v: 3844.41, c: 0 }
+    ];
+    saveState();
+  }
+}
+
+function recordSnapshot() {
+  var core = coreValue();
+  if (core <= 0) { alert('先在「当前持仓」里填金额'); return; }
+  var flowInput = document.getElementById('extFlow');
+  var flow = flowInput ? (parseFloat(flowInput.value) || 0) : 0;
+  var d = todayStr();
+  var h = state.history || [];
+  if (!h.length) { seedHistory(); h = state.history; }
+  var last = h[h.length - 1];
+  if (last.d === d) { last.v = core; last.c = flow; }
+  else { h.push({ d: d, v: core, c: flow }); }
+  saveState();
+  if (flowInput) flowInput.value = '';
+  if (navigator.vibrate) navigator.vibrate(12);
+  updateAllUI();
+}
+
+
+function renderHeroDD(dd) {
+  var el = document.getElementById('heroDD');
+  if (!el) return;
+  if (!dd.has || dd.core <= 0) { el.textContent = '回撤 —'; el.className = 'hero-dd'; return; }
+  var pct = dd.dd * 100;
+  el.textContent = '回撤 ' + (pct >= 0 ? '+' : '') + pct.toFixed(2) + '%';
+  el.className = 'hero-dd' + (pct <= -8 ? (pct <= -12 ? ' danger' : ' warn') : '');
+}
+
+function lastRecordDate() {
+  var h = state.history || [];
+  return h.length ? h[h.length - 1].d : '';
+}
+
+function showRecordReminder() {
+  var tip = document.getElementById('remindTip');
+  if (!tip) return;
+  var last = lastRecordDate();
+  if (!last) { tip.style.display = 'none'; return; }
+  var now = new Date();
+  var d = new Date(last + 'T00:00:00');
+  var days = Math.floor((now - d) / 86400000);
+  var isFriday = now.getDay() === 5;
+  if (days >= 7 || (isFriday && last !== todayStr())) {
+    tip.style.display = 'block';
+    tip.textContent = '📌 距上次记录已 ' + days + ' 天，本周还没记 —— 点「记录今天」补一条';
+    tip.style.color = 'var(--gold)';
+  } else {
+    tip.style.display = 'none';
+  }
+}
+
+function scheduleWeeklyReminder() {
+  if (!('Notification' in window) || Notification.permission !== 'granted') return;
+  setInterval(function () {
+    var now = new Date();
+    if (now.getDay() !== 5) return;
+    var mins = now.getHours() * 60 + now.getMinutes();
+    if (mins < 20 * 60 + 30 || mins > 22 * 60) return;
+    var last = lastRecordDate();
+    if (last === todayStr()) return;
+    var key = 'reminded-' + todayStr();
+    if (localStorage.getItem(key)) return;
+    localStorage.setItem(key, '1');
+    try {
+      new Notification('该记录组合回撤了', {
+        body: '本周还没记净值。打开应用 → 填今日市值 → 点「记录今天」。',
+        tag: 'weekly-dd',
+      });
+    } catch (e) {}
+  }, 30 * 60 * 1000);
+}
+
+function downloadICS() {
+  var dt = new Date();
+  var y = dt.getFullYear();
+  var pad = function (n) { return String(n).padStart(2, '0'); };
+  var first = new Date(dt);
+  first.setDate(dt.getDate() + ((5 - dt.getDay() + 7) % 7));
+  var dstr = y + pad(first.getMonth() + 1) + pad(first.getDate());
+  var ics = [
+    'BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//myportfolio//dd-reminder//CN',
+    'BEGIN:VTIMEZONE',
+    'TZID:Asia/Shanghai',
+    'BEGIN:STANDARD',
+    'DTSTART:19700101T000000',
+    'TZOFFSETFROM:+0800',
+    'TZOFFSETTO:+0800',
+    'TZNAME:CST',
+    'END:STANDARD',
+    'END:VTIMEZONE',
+    'BEGIN:VEVENT',
+    'UID:dd-weekly-' + Date.now() + '@local',
+    'DTSTART;TZID=Asia/Shanghai:' + dstr + 'T203000',
+    'DURATION:PT15M',
+    'RRULE:FREQ=WEEKLY;BYDAY=FR',
+    'SUMMARY:记录组合回撤',
+    'DESCRIPTION:打开「仓位平衡计算器」→ 填今日市值 → 点「记录今天」。',
+    'BEGIN:VALARM','TRIGGER:-PT0M','ACTION:DISPLAY','DESCRIPTION:记录组合回撤','END:VALARM',
+    'END:VEVENT','END:VCALENDAR'
+  ].join('\r\n');
+  var blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'dd-weekly-reminder.ics';
+  a.click();
+  setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+}
+
+function bindReminderControls() {
+  var btn = document.getElementById('remindBtn');
+  if (btn) btn.addEventListener('click', function () {
+    if (!('Notification' in window)) { alert('这个浏览器不支持通知，用「存进日历」更稳'); return; }
+    Notification.requestPermission().then(function (p) {
+      if (p === 'granted') {
+        alert('已开启。iOS 需把应用「添加到主屏幕」，通知才会在周五晚上提醒。');
+        scheduleWeeklyReminder();
+      } else {
+        alert('没拿到通知权限。可以点「存进日历」用系统日历提醒，更可靠。');
+      }
+    });
+  });
+  var ics = document.getElementById('icsBtn');
+  if (ics) ics.addEventListener('click', downloadICS);
+}
+
+function bindDDControls() {
+  var rec = document.getElementById('recordBtn');
+  if (rec) rec.addEventListener('click', recordSnapshot);
+  var undo = document.getElementById('undoBtn');
+  if (undo) undo.addEventListener('click', function () {
+    if ((state.history || []).length <= 2) { alert('只剩基准和第一条记录，不能再撤销'); return; }
+    state.history.pop(); saveState(); updateAllUI();
+  });
+  var cost = document.getElementById('costBasis');
+  if (cost) {
+    cost.addEventListener('change', function () {
+      var v = parseFloat(cost.value);
+      if (!v || v <= 0) { renderDD(computeDD()); return; }
+      state.costBasis = v;
+      if (state.history && state.history.length) state.history[0].v = v;
+      saveState(); updateAllUI();
+    });
+  }
+  var exp = document.getElementById('exportBtn');
+  if (exp) exp.addEventListener('click', function () {
+    var data = JSON.stringify({
+      holdings: state.holdings, targets: state.targets, threshold: state.threshold,
+      period: state.period, costBasis: state.costBasis, history: state.history,
+      exportedAt: new Date().toISOString()
+    }, null, 2);
+    var blob = new Blob([data], { type: 'application/json' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'portfolio-' + todayStr() + '.json';
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+  });
+  var impBtn = document.getElementById('importBtn');
+  var impFile = document.getElementById('importFile');
+  if (impBtn && impFile) {
+    impBtn.addEventListener('click', function () { impFile.click(); });
+    impFile.addEventListener('change', function () {
+      var f = impFile.files && impFile.files[0];
+      if (!f) return;
+      var reader = new FileReader();
+      reader.onload = function () {
+        try {
+          var d = JSON.parse(reader.result);
+          if (d.holdings) state.holdings = d.holdings;
+          if (d.targets) state.targets = d.targets;
+          if (d.threshold !== undefined) state.threshold = d.threshold;
+          if (d.period) state.period = d.period;
+          if (typeof d.costBasis === 'number') state.costBasis = d.costBasis;
+          if (Array.isArray(d.history)) state.history = d.history;
+          ASSETS.forEach(function (a) { a.targetPct = state.targets[a.id]; });
+          saveState();
+          alert('已恢复，页面将刷新');
+          location.reload();
+        } catch (err) { alert('文件格式不对：' + err.message); }
+      };
+      reader.readAsText(f);
+    });
+  }
 }
 
 // ===== PWA 注册与初始化 =====
@@ -1184,6 +1642,11 @@ function init() {
   renderHoldingInputs();
   initDonutChart();
   initBarChart();
+  seedHistory();
+  initNavChart();
+  bindDDControls();
+  bindReminderControls();
+  scheduleWeeklyReminder();
   updateAllUI();
 
   // 阈值滑块

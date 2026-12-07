@@ -1,4 +1,4 @@
-const CACHE_NAME = 'rebalance-calc-v1';
+const CACHE_NAME = 'rebalance-calc-v2';
 const ASSETS = [
   './',
   './index.html',

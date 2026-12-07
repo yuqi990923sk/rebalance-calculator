@@ -1,0 +1,5 @@
+﻿# 本地备份与调试文件，不部署
+index.backup-v1.html
+_debug*.html
+_check.html
+*.zip
